@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Online Voting System</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            position: relative;
+            color: #fff;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://www.surveylegend.com/wordpress/wp-content/uploads/2020/04/online-voting.png');
+            background-size: cover;
+            background-position: center;
+            filter: blur(8px);
+            z-index: -1;
+        }
+
+        .admin-container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 100px auto;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 30px;
+            border-radius: 15px;
+            color: #fff;
+            position: relative;
+            z-index: 1;
+        }
+
+        .navbar {
+            background-color: #dc3545;
+        }
+
+        .form-container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .party-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .btn-admin {
+            background: linear-gradient(45deg, #dc3545, #fd7e14);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <a class="navbar-brand" href="#">
+            <div class="logo">
+                <div class="flag">
+                    <div class="stripe"></div>
+                    <div class="stripe"></div>
+                    <div class="stripe"></div>
+                    <div class="ashoka-chakra"></div>
+                </div>
+                <div class="text">eMatdaan Admin</div>
+            </div>
+        </a>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ml-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="index.html">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="admin.html">Admin Panel</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="results.html">Results</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" id="logoutBtn">Logout</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Admin Panel Content -->
+    <div class="admin-container">
+        <div class="text-center mb-4">
+            <h2 class="team-signature">Admin Panel</h2>
+            <p class="text-light">Manage political parties and monitor voting</p>
+        </div>
+
+        <!-- Add Party Form -->
+        <div class="form-container">
+            <h4>Add New Party</h4>
+            <form id="addPartyForm">
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label>Party Name</label>
+                        <input type="text" class="form-control" id="partyName" required>
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label>Party Symbol</label>
+                        <input type="text" class="form-control" id="partySymbol" required>
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label>Description</label>
+                        <input type="text" class="form-control" id="partyDescription">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-admin">Add Party</button>
+            </form>
+        </div>
+
+        <!-- Parties List -->
+        <div>
+            <h4>Existing Parties</h4>
+            <div id="partiesList">
+                <!-- Parties will be loaded here -->
+            </div>
+            <div id="noParties" class="text-center" style="display: none;">
+                <p class="text-warning">No parties added yet</p>
+            </div>
+        </div>
+
+        <!-- Voting Statistics -->
+        <div class="mt-4">
+            <h4>Voting Statistics</h4>
+            <div id="votingStats" class="row">
+                <!-- Statistics will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script>
+        let userToken = localStorage.getItem('token');
+        let userRole = localStorage.getItem('userRole');
+
+        if (!userToken || userRole !== 'admin') {
+            alert('Access denied. Admin privileges required.');
+            window.location.href = 'login.html';
+        }
+
+        // Add party form submission
+        document.getElementById('addPartyForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const partyData = {
+                name: document.getElementById('partyName').value,
+                symbol: document.getElementById('partySymbol').value,
+                description: document.getElementById('partyDescription').value
+            };
+
+            try {
+                const response = await fetch('http://localhost:8080/api/parties', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${userToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(partyData)
+                });
+
+                if (response.ok) {
+                    alert('Party added successfully!');
+                    document.getElementById('addPartyForm').reset();
+                    loadParties();
+                    loadStatistics();
+                } else {
+                    alert('Failed to add party');
+                }
+            } catch (error) {
+                console.error('Error adding party:', error);
+                alert('An error occurred');
+            }
+        });
+
+        // Load parties
+        async function loadParties() {
+            try {
+                const response = await fetch('http://localhost:8080/api/parties', {
+                    headers: {
+                        'Authorization': `Bearer ${userToken}`
+                    }
+                });
+
+                if (response.ok) {
+                    const parties = await response.json();
+                    displayParties(parties);
+                }
+            } catch (error) {
+                console.error('Error loading parties:', error);
+            }
+        }
+
+        function displayParties(parties) {
+            const partiesList = document.getElementById('partiesList');
+            const noParties = document.getElementById('noParties');
+
+            if (parties.length === 0) {
+                noParties.style.display = 'block';
+                partiesList.style.display = 'none';
+                return;
+            }
+
+            noParties.style.display = 'none';
+            partiesList.innerHTML = '';
+            
+            parties.forEach(party => {
+                const partyCard = `
+                    <div class="party-card">
+                        <h5>${party.name}</h5>
+                        <p><strong>Symbol:</strong> ${party.symbol}</p>
+                        <p><strong>Description:</strong> ${party.description || 'N/A'}</p>
+                        <p><strong>Votes:</strong> <span class="text-warning">${party.votes}</span></p>
+                    </div>
+                `;
+                partiesList.innerHTML += partyCard;
+            });
+        }
+
+        // Load voting statistics
+        async function loadStatistics() {
+            try {
+                const response = await fetch('http://localhost:8080/api/parties/results', {
+                    headers: {
+                        'Authorization': `Bearer ${userToken}`
+                    }
+                });
+
+                if (response.ok) {
+                    const results = await response.json();
+                    displayStatistics(results);
+                }
+            } catch (error) {
+                console.error('Error loading statistics:', error);
+            }
+        }
+
+        function displayStatistics(results) {
+            const statsContainer = document.getElementById('votingStats');
+            const totalVotes = results.reduce((sum, party) => sum + party.votes, 0);
+
+            statsContainer.innerHTML = `
+                <div class="col-md-6">
+                    <div class="card bg-dark text-white">
+                        <div class="card-body">
+                            <h5>Total Votes Cast</h5>
+                            <h2 class="text-success">${totalVotes}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card bg-dark text-white">
+                        <div class="card-body">
+                            <h5>Number of Parties</h5>
+                            <h2 class="text-info">${results.length}</h2>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Logout functionality
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('userRole');
+            window.location.href = 'login.html';
+        });
+
+        // Load data on page load
+        loadParties();
+        loadStatistics();
+    </script>
+</body>
+</html>

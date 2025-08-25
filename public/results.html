@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voting Results - Online Voting System</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            position: relative;
+            color: #fff;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://www.surveylegend.com/wordpress/wp-content/uploads/2020/04/online-voting.png');
+            background-size: cover;
+            background-position: center;
+            filter: blur(8px);
+            z-index: -1;
+        }
+
+        .results-container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 100px auto;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 30px;
+            border-radius: 15px;
+            color: #fff;
+            position: relative;
+            z-index: 1;
+        }
+
+        .navbar {
+            background-color: #17a2b8;
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            transition: transform 0.3s ease;
+        }
+
+        .result-card:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .winner-badge {
+            background: linear-gradient(45deg, #ffc107, #fd7e14);
+            color: #000;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .vote-bar {
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .vote-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #28a745, #20c997);
+            border-radius: 10px;
+            transition: width 1s ease-in-out;
+        }
+
+        .stats-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stats-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #ffdd57;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <a class="navbar-brand" href="#">
+            <div class="logo">
+                <div class="flag">
+                    <div class="stripe"></div>
+                    <div class="stripe"></div>
+                    <div class="stripe"></div>
+                    <div class="ashoka-chakra"></div>
+                </div>
+                <div class="text">eMatdaan Results</div>
+            </div>
+        </a>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ml-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="index.html">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="dashboard.html">Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="results.html">Results</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" id="logoutBtn">Logout</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Results Content -->
+    <div class="results-container">
+        <div class="text-center mb-4">
+            <h2 class="team-signature">Live Voting Results</h2>
+            <p class="text-light">Real-time updates of the election results</p>
+        </div>
+
+        <!-- Statistics -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <h5>Total Votes</h5>
+                    <div class="stats-number" id="totalVotes">0</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <h5>Leading Party</h5>
+                    <div class="stats-number" id="leadingParty">-</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <h5>Voting Percentage</h5>
+                    <div class="stats-number" id="votingPercentage">0%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results List -->
+        <div id="resultsList">
+            <!-- Results will be loaded here -->
+        </div>
+
+        <div id="noResults" class="text-center" style="display: none;">
+            <h4 class="text-warning">No voting results available yet</h4>
+            <p>Voting may not have started or no votes have been cast.</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script>
+        let userToken = localStorage.getItem('token');
+
+        if (!userToken) {
+            alert('Please login first');
+            window.location.href = 'login.html';
+        }
+
+        // Load results
+        async function loadResults() {
+            try {
+                const response = await fetch('http://localhost:8080/api/parties/results', {
+                    headers: {
+                        'Authorization': `Bearer ${userToken}`
+                    }
+                });
+
+                if (response.ok) {
+                    const results = await response.json();
+                    displayResults(results);
+                    updateStatistics(results);
+                }
+            } catch (error) {
+                console.error('Error loading results:', error);
+            }
+        }
+
+        function displayResults(results) {
+            const resultsList = document.getElementById('resultsList');
+            const noResults = document.getElementById('noResults');
+
+            if (results.length === 0) {
+                noResults.style.display = 'block';
+                resultsList.style.display = 'none';
+                return;
+            }
+
+            noResults.style.display = 'none';
+            resultsList.innerHTML = '';
+
+            // Find max votes for percentage calculation
+            const maxVotes = Math.max(...results.map(party => party.votes));
+            const totalVotes = results.reduce((sum, party) => sum + party.votes, 0);
+
+            results.forEach((party, index) => {
+                const percentage = totalVotes > 0 ? ((party.votes / totalVotes) * 100).toFixed(1) : 0;
+                const isWinner = index === 0 && party.votes > 0;
+
+                const resultCard = `
+                    <div class="result-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h4>${party.name} ${isWinner ? '<span class="winner-badge">WINNER</span>' : ''}</h4>
+                            <div class="votes-count">${party.votes} votes (${percentage}%)</div>
+                        </div>
+                        <p class="text-muted">${party.description || 'No description available'}</p>
+                        <div class="vote-bar">
+                            <div class="vote-fill" style="width: ${totalVotes > 0 ? (party.votes / maxVotes) * 100 : 0}%"></div>
+                        </div>
+                    </div>
+                `;
+                resultsList.innerHTML += resultCard;
+            });
+
+            // Animate vote bars after a short delay
+            setTimeout(() => {
+                document.querySelectorAll('.vote-fill').forEach(fill => {
+                    fill.style.width = fill.style.width;
+                });
+            }, 100);
+        }
+
+        function updateStatistics(results) {
+            const totalVotes = results.reduce((sum, party) => sum + party.votes, 0);
+            const leadingParty = results.length > 0 && results[0].votes > 0 ? results[0].name : '-';
+            
+            document.getElementById('totalVotes').textContent = totalVotes;
+            document.getElementById('leadingParty').textContent = leadingParty;
+            
+            // Calculate voting percentage (assuming 1000 total possible voters for demo)
+            const votingPercentage = Math.min((totalVotes / 1000) * 100, 100).toFixed(1);
+            document.getElementById('votingPercentage').textContent = votingPercentage + '%';
+        }
+
+        // Logout functionality
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('hasVoted');
+            window.location.href = 'login.html';
+        });
+
+        // Load results on page load
+        loadResults();
+
+        // Refresh results every 30 seconds
+        setInterval(loadResults, 30000);
+    </script>
+</body>
+</html>
